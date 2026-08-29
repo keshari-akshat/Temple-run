@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#06090e" />
+  <meta name="description" content="Relic Odyssey: Jungle Guardian - Premium 3D Ancient Jungle Endless Runner" />
+  <title>Relic Odyssey: Jungle Guardian</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
+
+  <!-- Master Stylesheet -->
+  <link rel="stylesheet" href="./src/style.css" />
+
+  <!-- Confetti library -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <!-- Import Maps for Native Browser & Vite Support -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="game-container"></div>
+
+  <!-- UI Overlay System -->
+  <div id="ui-root">
+    <!-- Floating Notifications / Toasts -->
+    <div id="toast-container"></div>
+
+    <!-- 1. Home / Main Menu Screen -->
+    <div id="menu-screen" class="screen">
+      <div class="top-bar">
+        <div class="game-title-header">
+          <h1>RELIC ODYSSEY</h1>
+          <div class="subtitle">Jungle Guardian</div>
+        </div>
+        <div class="currency-widget">
+          <div class="currency-pill coins">🪙 <span id="home-coins">0</span></div>
+          <div class="currency-pill gems">💎 <span id="home-gems">0</span></div>
+        </div>
+      </div>
+
+      <!-- Active Selected Adventurer Preview Info -->
+      <div class="center-character-info">
+        <div class="character-badge">
+          <h2 id="home-char-name">Leo Explorer</h2>
+          <p id="home-char-title">The Fearless Archaeologist</p>
+        </div>
+      </div>
+
+      <!-- Bottom Control Bar -->
+      <div class="bottom-bar">
+        <div class="play-button-container">
+          <button id="play-btn" class="btn-play">PLAY RUN</button>
+        </div>
+
+        <div class="nav-buttons-grid">
+          <button id="nav-shop-btn" class="nav-btn">
+            <span class="nav-icon">🛍️</span>
+            <span>Shop</span>
+          </button>
+          <button id="nav-daily-btn" class="nav-btn">
+            <span class="nav-icon">🎁</span>
+            <span>Daily</span>
+          </button>
+          <button id="nav-missions-btn" class="nav-btn">
+            <span class="nav-icon">📜</span>
+            <span>Missions</span>
+          </button>
+          <button id="nav-leaderboard-btn" class="nav-btn">
+            <span class="nav-icon">🏆</span>
+            <span>Ranks</span>
+          </button>
+          <button id="nav-settings-btn" class="nav-btn">
+            <span class="nav-icon">⚙️</span>
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. In-Game Active HUD Screen -->
+    <div id="hud-screen" class="screen hidden">
+      <div class="hud-top">
+        <div class="hud-stats-group">
+          <div class="hud-score-box" id="hud-score">0</div>
+          <div class="hud-dist-box">🏃 <span id="hud-distance">0m</span></div>
+        </div>
+
+        <div class="hud-biome-badge" id="hud-biome-name">🌿 Emerald Jungle</div>
+
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <div class="currency-pill coins" style="padding: 4px 10px; font-size: 0.95rem;">🪙 <span id="hud-coins">0</span></div>
+          <div class="currency-pill gems" style="padding: 4px 10px; font-size: 0.95rem;">💎 <span id="hud-gems">0</span></div>
+          <button id="hud-pause-btn" class="hud-pause-btn">⏸️</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="hud-powerups-list" id="hud-powerups">
+          <!-- Active power-ups injected dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Shop Modal -->
+    <div id="shop-modal" class="modal-overlay hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Ancient Relic Shop</h2>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="currency-pill coins" style="padding: 4px 8px; font-size: 0.85rem;">🪙 <span id="shop-coins-display">0</span></div>
+            <div class="currency-pill gems" style="padding: 4px 8px; font-size: 0.85rem;">💎 <span id="shop-gems-display">0</span></div>
+            <button id="close-shop-btn" class="close-btn">✕</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="shop-tabs">
+            <button class="shop-tab-btn active" data-tab="characters">Adventurers</button>
+            <button class="shop-tab-btn" data-tab="pets">Companions</button>
+            <button class="shop-tab-btn" data-tab="upgrades">Upgrades</button>
+          </div>
+          <div id="shop-content">
+            <!-- Injected by ShopUI.js -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Daily Rewards Modal -->
+    <div id="daily-rewards-modal" class="modal-overlay hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Daily Login Streak</h2>
+          <button id="close-daily-btn" class="close-btn">✕</button>
+        </div>
+        <div class="modal-body" style="text-align: center;">
+          <p style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 16px;">Log in daily to claim rare relic treasures!</p>
+          <div class="daily-grid" id="daily-rewards-grid">
+            <!-- Injected by DailyRewardsUI.js -->
+          </div>
+          <button id="claim-daily-btn" class="btn btn-buy" style="padding: 12px 32px; font-size: 1rem; margin-top: 10px;">Claim Reward!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Missions Modal -->
+    <div id="missions-modal" class="modal-overlay hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Jungle Quests</h2>
+          <button id="close-missions-btn" class="close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="missions-list">
+            <!-- Injected by UIManager.js -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Leaderboard Modal -->
+    <div id="leaderboard-modal" class="modal-overlay hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Global Tournament</h2>
+          <button id="close-leaderboard-btn" class="close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="leaderboard-list">
+            <!-- Injected by LeaderboardUI.js -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Settings Modal -->
+    <div id="settings-modal" class="modal-overlay hidden">
+      <div class="modal-content" style="max-width: 440px;">
+        <div class="modal-header">
+          <h2>Game Settings</h2>
+          <button id="close-settings-btn" class="close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="settings-group">
+            <label class="settings-label">Music Volume</label>
+            <input type="range" id="setting-music-vol" class="settings-slider" min="0" max="1" step="0.05" />
+          </div>
+          <div class="settings-group">
+            <label class="settings-label">Sound FX Volume</label>
+            <input type="range" id="setting-sfx-vol" class="settings-slider" min="0" max="1" step="0.05" />
+          </div>
+          <div class="settings-toggle-row">
+            <label class="settings-label" style="margin: 0;">Vibration / Haptics</label>
+            <input type="checkbox" id="setting-haptics" style="transform: scale(1.3);" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. Pause Modal -->
+    <div id="pause-modal" class="modal-overlay hidden">
+      <div class="modal-content" style="max-width: 380px; text-align: center;">
+        <div class="modal-header">
+          <h2>Game Paused</h2>
+        </div>
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px; padding: 24px;">
+          <button id="pause-resume-btn" class="btn btn-buy" style="padding: 14px; font-size: 1.1rem;">Resume</button>
+          <button id="pause-restart-btn" class="btn btn-equip" style="padding: 12px;">Restart Run</button>
+          <button id="pause-menu-btn" class="btn" style="background: rgba(255,255,255,0.1); color: #fff; padding: 12px;">Quit to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. Revive Modal -->
+    <div id="revive-modal" class="modal-overlay hidden">
+      <div class="modal-content" style="max-width: 380px; text-align: center;">
+        <div class="modal-header">
+          <h2>Save Your Run!</h2>
+        </div>
+        <div class="modal-body">
+          <div class="revive-timer-circle" id="revive-timer-count">5</div>
+          <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 18px;">Revive instantly with full Sun Aegis shield!</p>
+          <button id="revive-btn" class="btn btn-buy" style="width: 100%; padding: 14px; font-size: 1.1rem; margin-bottom: 10px;">
+            💎 2 Gems: REVIVE
+          </button>
+          <button id="revive-skip-btn" class="btn" style="background: transparent; color: #94a3b8;">
+            No Thanks, End Run
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. Game Over Screen -->
+    <div id="gameover-modal" class="modal-overlay hidden">
+      <div class="modal-content" style="max-width: 440px;">
+        <div class="modal-body gameover-summary">
+          <div id="gameover-new-high" class="new-high-badge hidden">🏆 NEW HIGH SCORE!</div>
+          <div class="gameover-score-title">Final Score</div>
+          <div class="gameover-score-val" id="gameover-score">0</div>
+
+          <div class="gameover-stats-grid">
+            <div class="stat-box">
+              <div class="stat-box-label">Distance</div>
+              <div class="stat-box-val" id="gameover-distance">0m</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Coins</div>
+              <div class="stat-box-val" style="color: #fef08a;" id="gameover-coins">+0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Gems</div>
+              <div class="stat-box-val" style="color: #38bdf8;" id="gameover-gems">+0</div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+            <button id="gameover-replay-btn" class="btn btn-play" style="font-size: 1.3rem; padding: 14px;">PLAY AGAIN</button>
+            <div style="display: flex; gap: 10px;">
+              <button id="gameover-shop-btn" class="btn btn-equip" style="flex: 1; padding: 12px;">Shop & Upgrades</button>
+              <button id="gameover-menu-btn" class="btn" style="flex: 1; background: rgba(255,255,255,0.1); color: #fff; padding: 12px;">Main Menu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Bootstrap Script -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
